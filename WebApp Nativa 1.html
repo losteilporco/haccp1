@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HACCP Pro - Core</title>
+    
+    <!-- Script di supporto: Scanner, Barcode e Icone professionali -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --bg-main: #f4f7f6;
+            --surface: #ffffff;
+            --primary: #1e293b;
+            --primary-light: #334155;
+            --accent: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0 0 85px 0; /* Spazio per la barra inferiore */
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* Header Superiore stile App */
+        .app-header {
+            background: var(--surface);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        .app-header h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Container Pagine */
+        .page {
+            display: none;
+            padding: 16px;
+            max-width: 500px; /* Perfetto su mobile, centrato su desktop */
+            margin: 0 auto;
+            animation: fadeIn 0.2s ease-out;
+        }
+        
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Schede ed Elementi UI */
+        .card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+            margin-bottom: 16px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 6px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        /* Input grandi "Fat-Finger" */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--primary-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            width: 100%;
+            height: 52px; /* Molto più facile da cliccare */
+            padding: 0 16px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            color: var(--text-main);
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+            background: #fff;
+        }
+
+        /* Pulsanti Grandi Nativi */
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            height: 54px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            color: white;
+        }
+
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-success { background: var(--success); }
+        .btn-accent { background: var(--accent); }
+        .btn-secondary { background: #64748b; }
+
+        /* Lista Pulizie Interattiva */
+        .task-list { display: flex; flex-direction: column; gap: 12px; }
+        
+        .task-card {
+            background: var(--surface);
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .task-card.completed {
+            border-color: var(--success);
+            background: #f0fdf4;
+        }
+
+        .checkbox-container {
+            width: 28px;
+            height: 28px;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            margin-right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .task-card.completed .checkbox-container {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .checkbox-container i { display: none; width: 16px; height: 16px; }
+        .task-card.completed .checkbox-container i { display: block; }
+
+        .task-content { flex-grow: 1; }
+        .task-title { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+        .task-time { font-size: 13px; color: var(--text-muted); }
+
+        /* Scanner */
+        #reader {
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: none !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Anteprima Etichetta Termica */
+        .preview-box {
+            background: #1e293b;
+            padding: 16px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 16px;
+        }
+        
+        .etichetta-preview {
+            width: 100%;
+            max-width: 280px;
+            height: 170px;
+            background: white;
+            border-radius: 4px;
+            margin: 0 auto;
+            padding: 12px;
+            color: black;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Tabella Storico Mobile-Friendly */
+        .history-item {
+            padding: 14px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item:last-child { border: none; }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-success { background: #dcfce7; color: #15803d; }
+        .badge-danger { background: #fee2e2; color: #b91c1c; }
+
+        /* BARRA DI NAVIGAZIONE IN BASSO (STILE APPLICAZIONE NATIVA) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 76px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom); /* Supporto per notch iPhone */
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            gap: 5px;
+            flex: 1;
+            height: 100%;
+        }
+
+        .nav-item i {
+            width: 24px;
+            height: 24px;
+            transition: transform 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        
+        .nav-item.active i {
+            transform: translateY(-2px);
+        }
+
+        /* Stampa ad hoc */
+        @media print {
+            body * { visibility: hidden; }
+            #area-stampa, #area-stampa * { visibility: visible; }
+            #area-stampa { position: absolute; left: 0; top: 0; width: 60mm; height: 40mm; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header App fisso -->
+<div class="app-header">
+    <h1><i data-lucide="shield-check" style="color:var(--success)"></i> HACCP Smart Core</h1>
+</div>
+
+<!-- PAGINA 1: PIANO PULIZIE -->
+<div id="page-pulizie" class="page active">
+    <div class="card">
+        <h2>Registro Sanificazioni</h2>
+        <div class="card-subtitle">Tocca per firmare le pulizie obbligatorie di oggi.</div>
+        
+        <div class="task-list">
+            <div class="task-card" id="card-p1" onclick="togglePulizia('p1', 'Affettatrice Cucina')">
+                <div class="checkbox-container" id="check-p1"><i data-lucide="check"></i></div>
+                <div class="task-content">
+                    <div class="task-title">Affettatrice Cucina</div>
+                    <div class="task-time" id="time-p1">In attesa</div>
+                </div>
+            </div>
+            
+            <div class="task-card" id="card-p2" onclick="togglePulizia('p2', 'Filtri Cappa Aspirante')">
+                <div class="checkbox-container" id="check-p2"><i data-lucide="check"></i></div>
+                <div class="task-content">
+                    <div class="task-title">Filtri Cappa Aspirante</div>
+                    <div class="task-time" id="time-p2">In attesa</div>
+                </div>
+            </div>
+
+            <div class="task-card" id="card-p3" onclick="togglePulizia('p3', 'Pavimenti e Scarichi')">
+                <div class="checkbox-container" id="check-p3"><i data-lucide="check"></i></div>
+                <div class="task-content">
+                    <div class="task-title">Pavimenti e Scarichi</div>
+                    <div class="task-time" id="time-p3">In attesa</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PAGINA 2: MERCI ED ETICHETTE -->
+<div id="page-scan" class="page">
+    <div class="card">
+        <h2>Registra Ingresso / Preparazione</h2>
+        <div class="card-subtitle">Inquadra il codice a barre o inserisci i dati.</div>
+        
+        <div id="reader" style="width:100%; margin-bottom: 20px;"></div>
+        
+        <div class="form-group">
+            <label>Codice EAN / Lotto Fornitore</label>
+            <input type="text" id="barcode-res" oninput="aggiornaEtichetta()">
+        </div>
+        <div class="form-group">
+            <label>Nome Alimento</label>
+            <input type="text" id="prod-name" placeholder="es. Ragù pronto, Filetto Salmone" oninput="aggiornaEtichetta()">
+        </div>
+        <div class="form-group">
+            <label>Lotto HACCP Interno</label>
+            <input type="text" id="lotto" placeholder="es. L2405" oninput="aggiornaEtichetta()">
+        </div>
+        <div class="form-group">
+            <label>Temperatura Misurata (°C)</label>
+            <input type="number" id="temp" step="0.1" placeholder="es. 2.4">
+        </div>
+        <div class="form-group">
+            <label>Giorni di Validità</label>
+            <select id="lbl-giorni" onchange="aggiornaEtichetta()">
+                <option value="1">1 Giorno (Pesce / Macinati)</option>
+                <option value="3" selected>3 Giorni (Prodotti Cotti)</option>
+                <option value="5">5 Giorni (Formaggi / Salumi aperti)</option>
+            </select>
+        </div>
+        
+        <button class="btn btn-success" onclick="salvaMerce()">
+            <i data-lucide="database"></i> Archivia nel Cloud
+        </button>
+    </div>
+
+    <!-- Anteprima Etichetta Termica -->
+    <div class="preview-box">
+        <div id="area-stampa" class="etichetta-preview">
+            <div id="print-nome" style="font-weight: 800; font-size: 15px; text-transform: uppercase; text-align:center;">PRODOTTO</div>
+            <div style="font-size: 11px; margin: 4px 0; line-height: 1.4;">
+                <b>LOTTO:</b> <span id="print-lotto">-</span><br>
+                <b>PREPARATO:</b> <span id="print-data-lav">-</span><br>
+                <b>SCADENZA:</b> <span id="print-data-scad" style="font-weight: 800; text-decoration: underline;">-</span>
+            </div>
+            <div style="text-align: center;"><svg id="barcode-canvas" style="max-width: 100%; height: 35px;"></svg></div>
+        </div>
+        <button class="btn btn-accent" style="margin-top:16px;" onclick="window.print()">
+            <i data-lucide="printer"></i> Stampa Etichetta Adesiva
+        </button>
+    </div>
+</div>
+
+<!-- PAGINA 3: ARCHIVIO E LEGAL BACKUP -->
+<div id="page-backup" class="page">
+    <div class="card">
+        <h2>Download Registri Ispezione</h2>
+        <div class="card-subtitle">Esporta istantaneamente i file conformi da mostrare alle autorità (ASL/NAS).</div>
+        
+        <button class="btn btn-accent" onclick="scaricaMerci()" style="margin-bottom: 12px;">
+            <i data-lucide="download"></i> Registro Merci & Etichette (CSV)
+        </button>
+        <button class="btn btn-secondary" onclick="scaricaPulizie()">
+            <i data-lucide="download"></i> Registro Pulizie Giornaliere (CSV)
+        </button>
+    </div>
+
+    <div class="card">
+        <h2>Ultimi Ingressi Archiviati</h2>
+        <div id="storico-lista">
+            <!-- Popolato dagli script -->
+        </div>
+    </div>
+</div>
+
+<!-- BARRA DI NAVIGAZIONE IN BASSO (STILE SMARTPHONE NATIVO) -->
+<div class="bottom-nav">
+    <button id="btn-nav-pulizie" class="nav-item active" onclick="switchPage('pulizie')">
+        <i data-lucide="sparkles"></i>
+        <span>Pulizie</span>
+    </button>
+    <button id="btn-nav-scan" class="nav-item" onclick="switchPage('scan')">
+        <i data-lucide="qr-code"></i>
+        <span>Merci & Etichette</span>
+    </button>
+    <button id="btn-nav-backup" class="nav-item" onclick="switchPage('backup')">
+        <i data-lucide="archive"></i>
+        <span>Archivio Cloud</span>
+    </button>
+</div>
+
+<script>
+    // Inizializza le icone Lucide all'avvio
+    lucide.createIcons();
+
+    // Navigazione Nativa della WebApp
+    function switchPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+        
+        document.getElementById(`page-${pageId}`).classList.add('active');
+        document.getElementById(`btn-nav-${pageId}`).classList.add('active');
+        
+        if(pageId === 'backup') renderingStorico();
+        if(pageId === 'scan') aggiornaEtichetta();
+        window.scrollTo(0,0);
+    }
+
+    // Sistema di spunta delle pulizie nativo
+    function togglePulizia(id, nomeTask) {
+        let card = document.getElementById(`card-${id}`);
+        let timeTxt = document.getElementById(`time-${id}`);
+        let registro = JSON.parse(localStorage.getItem('cloud_pulizie')) || {};
+        
+        if(!card.classList.contains('completed')) {
+            const ora = new Date().toLocaleTimeString('it-IT', {hour: '2-digit', minute:'2-digit'});
+            card.classList.add('completed');
+            timeTxt.innerText = `Eseguito alle ore ${ora}`;
+            registro[nomeTask] = `Eseguito oggi alle ${ora}`;
+        } else {
+            card.classList.remove('completed');
+            timeTxt.innerText = "In attesa";
+            delete registro[nomeTask];
+        }
+        localStorage.setItem('cloud_pulizie', JSON.stringify(registro));
+    }
+
+    // Telecamera Scanner Codici
+    function onScanSuccess(decodedText) {
+        document.getElementById('barcode-res').value = decodedText;
+        aggiornaEtichetta();
+    }
+    let html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 12, qrbox: {width: 260, height: 140} });
+    html5QrcodeScanner.render(onScanSuccess);
+
+    // Gestione Merci & Etichette
+    function aggiornaEtichetta() {
+        const nome = document.getElementById('prod-name').value || "NOME ALIMENTO";
+        const lotto = document.getElementById('lotto').value || "LOTTO";
+        const giorni = parseInt(document.getElementById('lbl-giorni').value);
+
+        const oggi = new Date();
+        const scadenza = new Date();
+        scadenza.setDate(oggi.getDate() + giorni);
+
+        document.getElementById('print-nome').innerText = nome;
+        document.getElementById('print-lotto').innerText = lotto;
+        document.getElementById('print-data-lav').innerText = oggi.toLocaleDateString('it-IT');
+        document.getElementById('print-data-scad').innerText = scadenza.toLocaleDateString('it-IT');
+
+        try {
+            JsBarcode("#barcode-canvas", lotto, { format: "CODE128", width: 2, height: 35, displayValue: false, margin: 0 });
+        } catch(e) {}
+    }
+
+    function salvaMerce() {
+        const codice = document.getElementById('barcode-res').value;
+        const nome = document.getElementById('prod-name').value;
+        const lotto = document.getElementById('lotto').value;
+        const temp = parseFloat(document.getElementById('temp').value);
+
+        if(!nome || !lotto || isNaN(temp)) { alert("⚠️ Compila i campi obbligatori (Nome, Lotto e Temperatura)."); return; }
+
+        let stato = temp > 4.0 ? "CRITICO" : "Conforme";
+        const nuovoProdotto = {
+            data: new Date().toLocaleString('it-IT'),
+            codice, nome, lotto, temp, stato
+        };
+
+        let merci = JSON.parse(localStorage.getItem('cloud_merci')) || [];
+        merci.unshift(nuovoProdotto);
+        localStorage.setItem('cloud_merci', JSON.stringify(merci));
+
+        alert(stato === "Conforme" ? "✅ Prodotto archiviato!" : "⚠️ ATTENZIONE: Temperatura fuori norma (>4°C) registrata!");
+        
+        // Reset rapido
+        document.getElementById('barcode-res').value = "";
+        document.getElementById('prod-name').value = "";
+        document.getElementById('lotto').value = "";
+        document.getElementById('temp').value = "";
+        aggiornaEtichetta();
+    }
+
+    // Rendering dello storico merci in stile lista mobile
+    function renderingStorico() {
+        const container = document.getElementById('storico-lista');
+        container.innerHTML = "";
+        let merci = JSON.parse(localStorage.getItem('cloud_merci')) || [];
+
+        if(merci.length === 0) {
+            container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">Nessun alimento in archivio.</div>`;
+            return;
+        }
+
+        merci.forEach(m => {
+            let badgeClass = m.stato === "Conforme" ? "badge-success" : "badge-danger";
+            container.innerHTML += `
+                <div class="history-item">
+                    <div>
+                        <div style="font-weight:600; font-size:15px;">${m.nome}</div>
+                        <div style="font-size:12px; color:var(--text-muted);">Lotto: ${m.lotto} • Temp: ${m.temp}°C</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <span class="badge ${badgeClass}">${m.stato}</span>
+                        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">${m.data.split(',')[0]}</div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // Funzioni Backup Export CSV
+    function scaricaMerci() {
+        let merci = JSON.parse(localStorage.getItem('cloud_merci')) || [];
+        if(merci.length === 0) { alert("Nessun dato da scaricare."); return; }
+        let csv = "data:text/csv;charset=utf-8,Data,Alimento,Lotto,Temperatura,Stato\n";
+        merci.forEach(m => { csv += `"${m.data}","${m.nome}","${m.lotto}","${m.temp}","${m.stato}"\n`; });
+        triggerDownload(csv, "REGISTRO_HACCP_MERCI.csv");
+    }
+
+    function scaricaPulizie() {
+        let pulizie = JSON.parse(localStorage.getItem('cloud_pulizie')) || {};
+        let csv = "data:text/csv;charset=utf-8,Operazione Sanificazione,Stato\n";
+        for (let [key, val] of Object.entries(pulizie)) { csv += `"${key}","${val}"\n`; }
+        triggerDownload(csv, "REGISTRO_HACCP_PULIZIE.csv");
+    }
+
+    function triggerDownload(csvContent, fileName) {
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", fileName);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+</body>
+</html>
